@@ -19,7 +19,7 @@ Open http://localhost:3000. The database needs the `account`, `profile`, `tweets
 
 Optional analytics uses `NEXT_PUBLIC_POSTHOG_KEY` and `NEXT_PUBLIC_POSTHOG_HOST`. The SDK is loaded after hydration only when configured. Automatic interaction capture and session recording are disabled; anonymous visitors do not receive person profiles.
 
-Production API routes require an Upstash Redis REST URL/token and `RATE_LIMIT_SALT`. Client addresses are HMAC-hashed before they are used as distributed rate-limit keys. Production fails closed with a temporary-unavailable response when the limiter is missing or offline; local development and tests run without Redis.
+Production rate limiting uses the connected integration's `KV_REST_API_URL` and `KV_REST_API_TOKEN` to update Redis counters. A complete `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` pair also works. Set `RATE_LIMIT_SALT` to a random secret of at least 32 characters to hash client addresses. Production returns 503 if the limiter is unavailable. Local development and tests can run without Redis.
 
 Optional Sentry error reporting uses `NEXT_PUBLIC_SENTRY_DSN`. It is configured for errors only: tracing, replay, logs, user identity, cookies, headers, bodies, and query values are disabled, with an additional SDK-side scrubber. Source-map upload requires `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, and `SENTRY_PROJECT` only in CI. Keep Sentry's server-side data scrubbing and IP-address removal enabled in the project settings.
 

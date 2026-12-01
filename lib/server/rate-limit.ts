@@ -19,10 +19,14 @@ let warnedInDevelopment = false;
 let reportedMissingConfiguration = false;
 
 function configuration() {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
   const salt = process.env.RATE_LIMIT_SALT;
-  return url && token && salt && salt.length >= 32 ? { url, token, salt } : undefined;
+  if (!salt || salt.length < 32) return;
+  // Select a complete pair so a token is only sent to its corresponding database.
+  const { KV_REST_API_URL, KV_REST_API_TOKEN, UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN } = process.env;
+  if (KV_REST_API_URL && KV_REST_API_TOKEN) return { url: KV_REST_API_URL, token: KV_REST_API_TOKEN, salt };
+  if (UPSTASH_REDIS_REST_URL && UPSTASH_REDIS_REST_TOKEN) {
+    return { url: UPSTASH_REDIS_REST_URL, token: UPSTASH_REDIS_REST_TOKEN, salt };
+  }
 }
 
 function clientAddress(req: NextApiRequest): string {
@@ -76,6 +80,7 @@ export async function enforceRateLimit(
   const identifier = createHmac('sha256', config.salt).update(clientAddress(req)).digest('base64url');
   try {
     const result = await limiter(policy, config).limit(identifier);
+    if (result.reason === 'timeout') return unavailable(res);
     res.setHeader('RateLimit-Limit', String(result.limit));
     res.setHeader('RateLimit-Remaining', String(result.remaining));
     res.setHeader('RateLimit-Reset', String(Math.ceil(result.reset / 1000)));
