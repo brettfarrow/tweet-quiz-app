@@ -9,13 +9,11 @@ Use Node.js 24 LTS (Node.js 22.13+ is also supported).
 ```sh
 npm ci
 cp .env.example .env.local
-# Fill in the Supabase URL and anonymous key in .env.local.
+# Set CA_API_KEY in .env.local.
 npm run dev
 ```
 
-Open http://localhost:3000. The database needs the `account`, `profile`, `tweets`, `mentioned_users`, and `user_mentions` tables and their existing relationships.
-
-`SUPABASE_URL` and `SUPABASE_ANON_KEY` are read on the server. Legacy `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` settings still work. Use an anonymous key, never a service-role key. No base URL setting is needed: API routes share database helpers directly.
+Open http://localhost:3000. Create a personal key in [Community Archive settings](https://www.community-archive.org/settings/api-keys) and set `CA_API_KEY` in the server environment, including preview and production deployments. The server sends it as a bearer credential to the [Community Archive v1 API](https://github.com/TheExGenesis/community-archive/blob/main/docs/api-v1-migration.md). Keep it out of browser configuration.
 
 Optional analytics uses `NEXT_PUBLIC_POSTHOG_KEY` and `NEXT_PUBLIC_POSTHOG_HOST`. The SDK is loaded after hydration only when configured. Automatic interaction capture and session recording are disabled; anonymous visitors do not receive person profiles.
 
@@ -31,26 +29,25 @@ npm audit           # known dependency vulnerabilities
 npm start           # serve a completed production build
 ```
 
-Tests mock database and network calls, so checks and builds work without credentials. Run a live smoke test with your own database configuration before deploying.
+Tests mock database and network calls, so checks and builds work without credentials. Run a live smoke test with a configured v1 key before deploying.
 
 ## API behavior
 
 All endpoints accept GET only. Invalid usernames/account IDs return 400, unsupported methods return 405 with `Allow: GET`, and database failures return a generic 500 response with operational details sent only to configured server-side monitoring.
 
 - `/api/accounts`: paginated account directory, cached for an hour per server process, with concurrent cache misses combined. Successful responses also have a one-hour shared HTTP cache. The former unauthenticated `refresh=true` cache bypass is no longer supported.
-- `/api/random-accounts`: up to four unique accounts with avatars fetched in one query.
-- `/api/mentions?username=alice`: up to four authors from the latest 100 mentions. Unknown usernames return an empty list. Lookups currently use the stored screen name's exact casing.
-- `/api/random-tweet?account_id=123`: a tweet sampled from a batch of 20 rows, using a randomly chosen ordering. Empty archives return 404. Avatar data comes from the account response instead of another profile query.
+- `/api/random-accounts`: up to four unique accounts with avatars from the cached member directory.
+- `/api/mentions?username=alice`: up to four authors from exact, case-insensitive handle mentions among the 50 newest full-text search candidates. This bounded search can miss mentions.
+- `/api/random-tweet?account_id=123`: a tweet sampled from a batch of 20 rows, from the oldest or newest end of the account timeline. Empty archives return 404. Avatar data comes from the account response instead of another profile query.
 
 API rate limits are shared across instances and return `429` plus `Retry-After`: 10 requests/minute for accounts, 30 for mentions, and 60 for each random route.
 
-Random responses and errors are not cached. Database HTTP requests have a ten-second timeout. Client reads use bounded retries for transient failures and cancel when the quiz mode changes or the page unmounts.
+Random responses and errors are not cached. Archive HTTP requests have a ten-second timeout. Client reads use bounded retries for transient failures and cancel when the quiz mode changes or the page unmounts.
 
 ## Deployment review
 
 - Configure the Upstash credentials and confirm the deployment proxy overwrites `X-Real-IP`/`X-Forwarded-For`; these headers are trusted for per-client limits.
 - Confirm the Sentry project has default data scrubbing and IP-address storage disabled, then verify a test error contains no request payload or query values.
-- Inspect database query plans before adding indexes, especially for tweet ordering within an account and mention lookup by user. No schema or index migrations are included here.
 - Tweet sampling is bounded and biased toward the selected ordering's extremes. Uniform archive-wide sampling needs a database-backed sampling strategy; changing to full-table random sorting would add cost. Recent mention sampling can also produce fewer than four authors.
 - The answer is present in the browser's quiz response. This is appropriate for a casual quiz; competitive scoring would need server-side answer validation.
 

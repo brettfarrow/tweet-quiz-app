@@ -1,50 +1,43 @@
-import { beforeEach, expect, it, vi } from 'vitest';
-import { getSupabase } from '../lib/server/supabase';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-vi.mock('../lib/server/supabase', () => ({ getSupabase: vi.fn() }));
-beforeEach(() => { vi.resetModules(); });
+const fetchMock = vi.fn();
+beforeEach(() => {
+  vi.resetModules();
+  fetchMock.mockReset();
+  vi.stubGlobal('fetch', fetchMock);
+  vi.stubEnv('CA_API_KEY', 'fixture');
+});
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
-function setup(pages: Array<{ data: unknown; error: unknown }>) {
-  const query = {
-    select: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(),
-    gt: vi.fn().mockReturnThis(), in: vi.fn().mockReturnThis(),
-    then: (resolve: (value: unknown) => unknown) => Promise.resolve(pages.shift()).then(resolve),
-  };
-  vi.mocked(getSupabase).mockReturnValue({ from: vi.fn(() => query) } as unknown as ReturnType<typeof getSupabase>);
-  return query;
-}
-
-it('paginates past the database row cap and coalesces concurrent cache misses', async () => {
-  const first = { account_id: '1', username: 'one', account_display_name: 'One' };
-  const second = { account_id: '2', username: 'two', account_display_name: 'Two' };
-  const query = setup([{ data: [first], error: null }, { data: [second], error: null }, { data: [], error: null }]);
+it('coalesces and caches member pages, continuing even after an empty page', async () => {
+  const author = { account_id: '123', username: 'alice', account_display_name: 'A', avatar_media_url: null };
+  fetchMock.mockResolvedValueOnce(Response.json({ data: [], next_cursor: 'a+b' }))
+    .mockResolvedValueOnce(Response.json({ data: [
+      { ...author, has_archive: true }, { ...author, account_id: '2', has_archive: false },
+    ], next_cursor: null }));
   const { getAccounts } = await import('../lib/server/accounts');
-  const [a, b] = await Promise.all([getAccounts(), getAccounts()]);
-  expect(a.data).toEqual([first, second]);
-  expect(b).toBe(a);
-  expect(query.select).toHaveBeenCalledTimes(3);
-  expect(query.gt).toHaveBeenNthCalledWith(1, 'account_id', '1');
-  expect(query.gt).toHaveBeenNthCalledWith(2, 'account_id', '2');
-  expect(await getAccounts()).toBe(a);
-  expect(query.select).toHaveBeenCalledTimes(3);
+  const [first, concurrent] = await Promise.all([getAccounts(), getAccounts()]);
+  expect(first.data).toEqual([author]);
+  expect(concurrent).toBe(first);
+  expect(await getAccounts()).toBe(first);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(fetchMock).toHaveBeenLastCalledWith('https://analytics.community-archive.org/v1/members?limit=1000&cursor=a%2Bb',
+    expect.objectContaining({ headers: { Authorization: 'Bearer fixture' }, redirect: 'error' }));
 });
 
-it('does not cache a failed account request', async () => {
-  setup([{ data: null, error: new Error('offline') }, { data: [], error: null }]);
+it('retries a directory fill after an upstream failure', async () => {
+  fetchMock.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(Response.json({ data: [], next_cursor: null }));
   const { getAccounts } = await import('../lib/server/accounts');
   await expect(getAccounts()).rejects.toThrow('offline');
   await expect(getAccounts()).resolves.toMatchObject({ data: [] });
 });
 
-it('fetches all requested avatars in one query and tolerates missing profiles', async () => {
-  const query = setup([{ data: [{ account_id: '1', avatar_media_url: 'https://example.com/avatar.png' }], error: null }]);
-  const { withAvatars } = await import('../lib/server/accounts');
-  const result = await withAvatars([
-    { account_id: '1', username: 'one', account_display_name: 'One' },
-    { account_id: '2', username: 'two', account_display_name: 'Two' },
-  ]);
-  expect(query.in).toHaveBeenCalledWith('account_id', ['1', '2']);
-  expect(query.select).toHaveBeenCalledTimes(1);
-  expect(result[0].avatar_media_url).toBe('https://example.com/avatar.png');
-  expect(result[1].avatar_media_url).toBeUndefined();
+it('samples a timeline after a withdrawn page and projects quiz fields only', async () => {
+  const tweet = { tweet_id: '456', account_id: '123', full_text: 'hi', created_at: '2026-01-01',
+    retweet_count: 0, favorite_count: 1 };
+  fetchMock.mockResolvedValueOnce(Response.json({ data: [], next_cursor: 'older' }))
+    .mockResolvedValueOnce(Response.json({ data: [{ ...tweet, mentioned_account_ids: ['2'] }], next_cursor: null }));
+  const { randomTweet } = await import('../lib/server/archive');
+  expect(await randomTweet('123')).toEqual(tweet);
+  expect(fetchMock.mock.calls[1][0]).toMatch(/\/accounts\/123\/tweets\?.*cursor=older/);
 });

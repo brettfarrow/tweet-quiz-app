@@ -14,7 +14,6 @@
   "dependencies": {
     "@radix-ui/react-slot": "^1.2.4",
     "@sentry/nextjs": "^11.21.0",
-    "@supabase/supabase-js": "^2.89.0",
     "@upstash/ratelimit": "^2.0.8",
     "@upstash/redis": "^1.41.1",
     "class-variance-authority": "^0.7.1",
