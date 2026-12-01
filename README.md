@@ -19,6 +19,10 @@ Open http://localhost:3000. The database needs the `account`, `profile`, `tweets
 
 Optional analytics uses `NEXT_PUBLIC_POSTHOG_KEY` and `NEXT_PUBLIC_POSTHOG_HOST`. The SDK is loaded after hydration only when configured. Automatic interaction capture and session recording are disabled; anonymous visitors do not receive person profiles.
 
+Production API routes require an Upstash Redis REST URL/token and `RATE_LIMIT_SALT`. Client addresses are HMAC-hashed before they are used as distributed rate-limit keys. Production fails closed with a temporary-unavailable response when the limiter is missing or offline; local development and tests run without Redis.
+
+Optional Sentry error reporting uses `NEXT_PUBLIC_SENTRY_DSN`. It is configured for errors only: tracing, replay, logs, user identity, cookies, headers, bodies, and query values are disabled, with an additional SDK-side scrubber. Source-map upload requires `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, and `SENTRY_PROJECT` only in CI. Keep Sentry's server-side data scrubbing and IP-address removal enabled in the project settings.
+
 ## Checks
 
 ```sh
@@ -31,19 +35,21 @@ Tests mock database and network calls, so checks and builds work without credent
 
 ## API behavior
 
-All endpoints accept GET only. Invalid usernames/account IDs return 400, unsupported methods return 405 with `Allow: GET`, and database failures return a generic 500 response with details logged only on the server.
+All endpoints accept GET only. Invalid usernames/account IDs return 400, unsupported methods return 405 with `Allow: GET`, and database failures return a generic 500 response with operational details sent only to configured server-side monitoring.
 
 - `/api/accounts`: paginated account directory, cached for an hour per server process, with concurrent cache misses combined. Successful responses also have a one-hour shared HTTP cache. The former unauthenticated `refresh=true` cache bypass is no longer supported.
 - `/api/random-accounts`: up to four unique accounts with avatars fetched in one query.
 - `/api/mentions?username=alice`: up to four authors from the latest 100 mentions. Unknown usernames return an empty list. Lookups currently use the stored screen name's exact casing.
 - `/api/random-tweet?account_id=123`: a tweet sampled from a batch of 20 rows, using a randomly chosen ordering. Empty archives return 404. Avatar data comes from the account response instead of another profile query.
 
+API rate limits are shared across instances and return `429` plus `Retry-After`: 10 requests/minute for accounts, 30 for mentions, and 60 for each random route.
+
 Random responses and errors are not cached. Database HTTP requests have a ten-second timeout. Client reads use bounded retries for transient failures and cancel when the quiz mode changes or the page unmounts.
 
 ## Deployment review
 
-- Verify Supabase grants and row-level security against the live project. An anonymous key does not itself limit access: public reads must cover only intended data, and anonymous writes should be denied. See [Supabase's RLS documentation](https://supabase.com/docs/guides/database/postgres/row-level-security).
-- Configure rate limits for public `/api/*` endpoints at the hosting edge or with a shared store if needed. The account cache is per process and is not a distributed rate limiter.
+- Configure the Upstash credentials and confirm the deployment proxy overwrites `X-Real-IP`/`X-Forwarded-For`; these headers are trusted for per-client limits.
+- Confirm the Sentry project has default data scrubbing and IP-address storage disabled, then verify a test error contains no request payload or query values.
 - Inspect database query plans before adding indexes, especially for tweet ordering within an account and mention lookup by user. No schema or index migrations are included here.
 - Tweet sampling is bounded and biased toward the selected ordering's extremes. Uniform archive-wide sampling needs a database-backed sampling strategy; changing to full-table random sorting would add cost. Recent mention sampling can also produce fewer than four authors.
 - The answer is present in the browser's quiz response. This is appropriate for a casual quiz; competitive scoring would need server-side answer validation.

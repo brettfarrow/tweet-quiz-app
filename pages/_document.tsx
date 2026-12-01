@@ -1,17 +1,26 @@
-import { Html, Head, Main, NextScript } from "next/document";
+import Document, {
+  Html, Head, Main, NextScript, type DocumentContext, type DocumentInitialProps,
+} from 'next/document';
 
-export default function Document() {
-  return (
-    <Html lang="en">
-      <Head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Cabin:ital,wght@0,400..700;1,400..700&family=Hind:wght@600&display=swap" rel="stylesheet"></link>
-      </Head>
-      <body className="antialiased">
-        <Main />
-        <NextScript />
-      </body>
-    </Html>
-  );
+type Props = DocumentInitialProps & { nonce?: string };
+
+export default class AppDocument extends Document<Props> {
+  static async getInitialProps(ctx: DocumentContext): Promise<Props> {
+    const initialProps = await Document.getInitialProps(ctx);
+    const value = ctx.req?.headers['x-nonce'];
+    return { ...initialProps, nonce: Array.isArray(value) ? value[0] : value };
+  }
+
+  render() {
+    const { nonce } = this.props;
+    return (
+      <Html lang="en">
+        <Head nonce={nonce} />
+        <body className="antialiased">
+          <Main />
+          <NextScript nonce={nonce} />
+        </body>
+      </Html>
+    );
+  }
 }

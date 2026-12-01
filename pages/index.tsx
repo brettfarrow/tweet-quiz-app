@@ -8,6 +8,10 @@ import { Avatar } from '@/components/avatar';
 import { CustomTweet } from '@/components/custom-tweet';
 import { useQuiz } from '@/hooks/use-quiz';
 import { normalizeUsername } from '@/lib/validation';
+import type { GetServerSideProps } from 'next';
+
+// A request-time render lets Next.js apply the per-request CSP nonce to its scripts.
+export const getServerSideProps: GetServerSideProps = async () => ({ props: {} });
 
 export default function TweetQuiz() {
   const [username, setUsername] = useState('');
