@@ -5,7 +5,7 @@ import { safeImageUrl } from '@/lib/avatar';
 export function Avatar({ account, size }: { account: Account; size: 24 | 48 }) {
   const src = safeImageUrl(account.avatar_media_url);
   const [failedSrc, setFailedSrc] = useState<string>();
-  const className = 'rounded-full flex-shrink-0 bg-gray-200 object-cover';
+  const className = 'rounded-full shrink-0 bg-gray-200 object-cover';
   if (src && src !== failedSrc) {
     // Archive hosts vary. Load directly to avoid proxying arbitrary URLs through the server.
     // eslint-disable-next-line @next/next/no-img-element
