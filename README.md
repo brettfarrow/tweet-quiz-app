@@ -31,6 +31,8 @@ npm start           # serve a completed production build
 
 Tests mock database and network calls, so checks and builds work without credentials. Run a live smoke test with a configured v1 key before deploying.
 
+`npm run typecheck` uses TypeScript 7 via the `@typescript/native` npm alias. The `typescript` dependency aliases `@typescript/typescript6` to provide the compiler API required by ESLint and Next.js, following Microsoft's [side-by-side setup](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6-0).
+
 ## API behavior
 
 All endpoints accept GET only. Invalid usernames/account IDs return 400, unsupported methods return 405 with `Allow: GET`, and database failures return a generic 500 response with operational details sent only to configured server-side monitoring.

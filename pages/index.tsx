@@ -49,7 +49,7 @@ export default function TweetQuiz() {
               autoCapitalize="none"
               spellCheck={false}
               maxLength={16}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-hidden focus:ring-2 focus:ring-primary"
             />
             <div className="flex space-x-2">
               <Button type="submit" variant={activeUsername ? "default" : "outline"}
@@ -100,8 +100,8 @@ export default function TweetQuiz() {
                 <div key={i} className="w-full h-auto min-h-[3rem] animate-pulse bg-gray-200 rounded-md flex items-center px-3 py-2">
                   <div className="w-6 h-6 rounded-full animate-pulse bg-gray-300 mr-2"></div>
                   <div className="flex-1">
-                    <div className="h-3 w-32 animate-pulse bg-gray-300 rounded mb-1"></div>
-                    <div className="h-3 w-20 animate-pulse bg-gray-300 rounded"></div>
+                    <div className="h-3 w-32 animate-pulse bg-gray-300 rounded-sm mb-1"></div>
+                    <div className="h-3 w-20 animate-pulse bg-gray-300 rounded-sm"></div>
                   </div>
                 </div>
               ))}

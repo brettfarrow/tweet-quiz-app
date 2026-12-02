@@ -1,6 +1,5 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@config "../tailwind.config.ts";
 
 @layer base {
   :root {
@@ -65,5 +64,13 @@
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-geist), sans-serif;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    @apply text-gray-400;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
   }
 }
