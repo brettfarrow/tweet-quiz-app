@@ -57,8 +57,8 @@ export default {
   			sm: 'calc(var(--radius) - 4px)'
   		},
 		fontFamily: {
-			"hind": ['Hind', 'sans-serif'],
-			"cabin": ['Cabin', 'sans-serif']
+			"hind": ['var(--font-geist)', 'sans-serif'],
+			"cabin": ['var(--font-geist)', 'sans-serif']
 		}
   	}
   },

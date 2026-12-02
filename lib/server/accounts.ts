@@ -1,5 +1,6 @@
 import type { Account, AccountResponse } from '../types';
 import { getSupabase } from './supabase';
+import { reportServerError } from './observability';
 
 const CACHE_TTL_MS = 60 * 60 * 1000;
 const PAGE_SIZE = 1000;
@@ -46,7 +47,7 @@ export async function withAvatars(accounts: Account[]): Promise<Account[]> {
     const avatars = new Map(data?.map(profile => [profile.account_id, profile.avatar_media_url]));
     return accounts.map(account => ({ ...account, avatar_media_url: avatars.get(account.account_id) }));
   } catch (error) {
-    console.error('Unable to load avatars', error);
+    reportServerError(error, 'load-avatars', 'warning');
     return accounts;
   }
 }

@@ -1,13 +1,6 @@
 import { useState } from 'react';
 import type { Account } from '@/lib/types';
-
-function safeImageUrl(value?: string | null): string | undefined {
-  if (!value) return;
-  try {
-    const url = new URL(value);
-    if (url.protocol === 'https:' && !url.username && !url.password) return url.href;
-  } catch { /* Invalid archive URLs use initials instead. */ }
-}
+import { safeImageUrl } from '@/lib/avatar';
 
 export function Avatar({ account, size }: { account: Account; size: 24 | 48 }) {
   const src = safeImageUrl(account.avatar_media_url);

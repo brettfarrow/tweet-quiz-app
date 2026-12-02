@@ -1,6 +1,12 @@
 import '@/styles/globals.css';
 import { useEffect } from 'react';
 import type { AppProps } from 'next/app';
+import localFont from 'next/font/local';
+
+const geist = localFont({
+  src: './fonts/GeistVF.woff',
+  variable: '--font-geist',
+});
 
 let analyticsStarted = false;
 
@@ -20,5 +26,5 @@ export default function App({ Component, pageProps }: AppProps) {
     }).catch(() => { analyticsStarted = false; });
   }, []);
 
-  return <Component {...pageProps} />;
+  return <div className={geist.variable}><Component {...pageProps} /></div>;
 }

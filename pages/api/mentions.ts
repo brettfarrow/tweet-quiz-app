@@ -5,6 +5,7 @@ import { normalizeUsername } from '@/lib/validation';
 import { getSupabase } from '@/lib/server/supabase';
 import { withAvatars } from '@/lib/server/accounts';
 import { allowGet, serverError } from '@/lib/server/api';
+import { enforceRateLimit } from '@/lib/server/rate-limit';
 
 type Mention = { tweets: { account: Account | null } | null };
 
@@ -12,6 +13,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   if (!allowGet(req, res)) return;
   const username = normalizeUsername(req.query.username);
   if (!username) return res.status(400).json({ error: 'A valid username is required' });
+  if (!(await enforceRateLimit(req, res, 'mentions'))) return;
 
   try {
     const supabase = getSupabase();

@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { reportServerError } from './observability';
 
 export function allowGet(req: NextApiRequest, res: NextApiResponse): boolean {
   res.setHeader('Cache-Control', 'no-store');
@@ -9,7 +10,7 @@ export function allowGet(req: NextApiRequest, res: NextApiResponse): boolean {
 }
 
 export function serverError(res: NextApiResponse, context: string, error: unknown) {
-  console.error(context, error);
+  reportServerError(error, context);
   res.setHeader('Cache-Control', 'no-store');
   return res.status(500).json({ error: 'Unable to load quiz data. Please try again.' });
 }

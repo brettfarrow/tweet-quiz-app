@@ -3,6 +3,7 @@ import type { Tweet, ApiError } from '@/lib/types';
 import { isAccountId } from '@/lib/validation';
 import { getSupabase } from '@/lib/server/supabase';
 import { allowGet, serverError } from '@/lib/server/api';
+import { enforceRateLimit } from '@/lib/server/rate-limit';
 
 const SORT_COLUMNS = ['created_at', 'tweet_id', 'favorite_count', 'retweet_count'] as const;
 
@@ -10,6 +11,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   if (!allowGet(req, res)) return;
   const accountId = req.query.account_id;
   if (!isAccountId(accountId)) return res.status(400).json({ error: 'A valid account_id is required' });
+  if (!(await enforceRateLimit(req, res, 'random-tweet'))) return;
 
   try {
     // Bounded sample of several orderings; this is not uniform over the full archive.
