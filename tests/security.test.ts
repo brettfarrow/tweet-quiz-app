@@ -24,7 +24,7 @@ describe('Sentry privacy filter', () => {
     const jwt = `eyJ${'a'.repeat(20)}.${'b'.repeat(20)}.${'c'.repeat(12)}`;
     const event: ErrorEvent = {
       type: undefined,
-      message: `Failed with ${jwt}`,
+      message: `Failed with ${jwt} cak_fixture_123`,
       user: { username: 'alice', ip_address: '192.0.2.1' },
       request: {
         url: 'https://quiz.example/api/mentions?username=alice',
@@ -41,6 +41,7 @@ describe('Sentry privacy filter', () => {
     expect(result.user).toBeUndefined();
     expect(result.request).toEqual({ url: 'https://quiz.example/api/mentions' });
     expect(result.message).not.toContain(jwt);
+    expect(result.message).not.toContain('cak_fixture_123');
     expect(result.extra).toEqual({ username: '[Filtered]', nested: { api_key: '[Filtered]', safe: 'value' } });
     expect(result.breadcrumbs?.[0].data).toEqual({ url: 'https://quiz.example/api', token: '[Filtered]' });
   });

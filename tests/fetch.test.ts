@@ -55,3 +55,10 @@ it('times out stalled requests and stops after the retry budget', async () => {
   await result;
   expect(fetch).toHaveBeenCalledTimes(2);
 });
+
+it('surfaces long archive cooldowns without retrying early', async () => {
+  const fetch = vi.fn().mockResolvedValue(new Response('', { status: 429, headers: { 'Retry-After': '60' } }));
+  vi.stubGlobal('fetch', fetch);
+  await expect(fetchWithRetry('/api/random-accounts')).rejects.toMatchObject({ status: 429, retryAfterMs: 60_000 });
+  expect(fetch).toHaveBeenCalledOnce();
+});

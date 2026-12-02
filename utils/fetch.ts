@@ -7,7 +7,7 @@ interface FetchOptions extends RequestInit {
 }
 
 export class HttpError extends Error {
-  constructor(public readonly status: number) {
+  constructor(public readonly status: number, public readonly retryAfterMs = 0) {
     super(`Request failed (${status}). Please try again.`);
     this.name = 'HttpError';
   }
@@ -38,6 +38,7 @@ export async function fetchWithRetry<T>(url: string, options: FetchOptions = {})
     init.signal?.throwIfAborted();
     const timeout = new AbortController();
     const timer = setTimeout(() => timeout.abort(new DOMException('Request timed out', 'TimeoutError')), timeoutMs);
+    let retryAfterMs = 0;
     try {
       const response = await fetch(url, {
         ...init,
@@ -45,7 +46,9 @@ export async function fetchWithRetry<T>(url: string, options: FetchOptions = {})
       });
       if (!response.ok) {
         await response.body?.cancel();
-        throw new HttpError(response.status);
+        const wait = response.headers.get('Retry-After');
+        retryAfterMs = wait && /^\d+$/.test(wait) ? Number(wait) * 1000 : 0;
+        throw new HttpError(response.status, retryAfterMs);
       }
       try {
         return await response.json() as T;
@@ -58,10 +61,10 @@ export async function fetchWithRetry<T>(url: string, options: FetchOptions = {})
       const retryable = error instanceof HttpError
         ? RETRYABLE_STATUS.has(error.status)
         : error instanceof TypeError || timeout.signal.aborted;
-      if (!retryable || attempt >= retryCount) throw error;
+      if (!retryable || retryAfterMs > 5000 || attempt >= retryCount) throw error;
     } finally {
       clearTimeout(timer);
     }
-    await delay(Math.min(5000, retryDelay * 2 ** attempt), init.signal);
+    await delay(Math.max(retryAfterMs, Math.min(5000, retryDelay * 2 ** attempt)), init.signal);
   }
 }

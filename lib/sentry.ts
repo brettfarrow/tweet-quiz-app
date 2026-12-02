@@ -1,6 +1,6 @@
 import type { ErrorEvent } from '@sentry/nextjs';
 
-const SECRET_VALUE = /\b(?:eyJ[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{8,}|sb_(?:secret|publishable)_[A-Za-z0-9_-]+)\b/g;
+const SECRET_VALUE = /\b(?:cak_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{8,}|sb_(?:secret|publishable)_[A-Za-z0-9_-]+)\b/g;
 const DSN_VALUE = /https:\/\/[^\s/@]+@[^\s/]+\.ingest(?:\.[^\s/]+)?\.sentry\.io\/\d+/gi;
 const SENSITIVE_KEY = /(?:auth|cookie|credential|password|secret|token|api[_-]?key|username|account[_-]?id)/i;
 
