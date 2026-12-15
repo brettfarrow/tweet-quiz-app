@@ -31,7 +31,7 @@ npm start           # serve a completed production build
 
 Tests mock database and network calls, so checks and builds work without credentials. Run a live smoke test with a configured v1 key before deploying.
 
-`npm run typecheck` uses TypeScript 7 via the `@typescript/native` npm alias. The `typescript` dependency aliases `@typescript/typescript6` to provide the compiler API required by ESLint and Next.js, following Microsoft's [side-by-side setup](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6-0).
+`npm run typecheck` uses TypeScript 7 via the `@typescript/native` npm alias. The `typescript` dependency aliases `@typescript/typescript6` to provide the compiler API required by ESLint and Next.js, following Microsoft's [side-by-side setup](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6-0). typescript-eslint lists `@typescript/native` as an optional peer for its experimental TypeScript 7.1 backend, which this project doesn't use. An `overrides` entry points that peer at the root alias, so `npm ci` also works with npm 10 (the version bundled with Node 22).
 
 ## API behavior
 
