@@ -12,7 +12,7 @@
     "check": "npm run lint && npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
-    "@radix-ui/react-slot": "^1.2.4",
+    "@radix-ui/react-slot": "^1.5.3",
     "@sentry/nextjs": "^11.21.0",
     "@upstash/ratelimit": "^2.0.8",
     "@upstash/redis": "^1.41.1",
